@@ -3,8 +3,8 @@ Contributors: lqd
 Donate link: https://lqd.jp/wp/plugin/blocks.html
 Tags: gutenberg, blocks, pattern, slider, carousel
 Requires at least: 6.0
-Tested up to: 6.7.2
-Stable tag: 1.3.3
+Tested up to: 6.9.4
+Stable tag: 1.3.5
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,8 +16,10 @@ Design your site with very simple yet powerful blocks of slider and accordion bl
 
 In Gutenberg Block Template & Design Gallery, Just select your favorite design. Instantly create page section elements. Like a very simple page builder.
 
-You can manage Block Pattern. (WordPress 5.5+)
-Fully compatible with Gutenberg and themes and AMP.
+[LIQUID BLOCKS Pro](https://lqd.jp/wp/plugin/blocks_pro.html) unlocks even more advanced features.
+
+Talk Style Block is here [LIQUID SPEECH BALLOON](https://wordpress.org/plugins/liquid-speech-balloon/).
+
 latest information on [LIQUID PRESS](https://lqd.jp/wp/).
 
 https://www.youtube.com/watch?v=pNpv_SA_NNY
@@ -30,15 +32,17 @@ Simple yet powerful blocks.
 * Accordion
 * Card
 * Custom Field
-* If Condition
+* Fixed Follow (Pro)
+* If Condition (Pro)
 
-= Toolbar =
+= Extension =
 
-Add to RichText Toolbar.
+Toolbar & Settings Extension.
 * Mark
 * Underline
 * Big
 * Small
+* Table Width
 
 = Patterns =
 
@@ -74,6 +78,9 @@ A: Try More options > Attempt Block Recovery.
 8. Design Gallery.
 
 == Changelog ==
+
+= 1.3.4 =
+* Add Fixed Follow block and Table Width features.
 
 = 1.3.3 =
 * Add Tabs block and If Condition Block.

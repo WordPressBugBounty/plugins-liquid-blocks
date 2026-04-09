@@ -111,8 +111,7 @@ var LiquidPluginSidebarMoreMenuItem = function LiquidPluginSidebarMoreMenuItem()
                         {
                             className: s_tag[0],
                             onClick: function onClick() {
-                                var content = wp.blocks.parse(LiquidGallery[s_type[0]][s_no[0]]);
-                                wp.data.dispatch('core/block-editor').insertBlocks(content);
+                                LiquidPatternInsert(s_type[0], s_no[0]);
                             }
                         },
                         s_name[0]
@@ -122,8 +121,7 @@ var LiquidPluginSidebarMoreMenuItem = function LiquidPluginSidebarMoreMenuItem()
                         {
                             className: s_tag[1],
                             onClick: function onClick() {
-                                var content = wp.blocks.parse(LiquidGallery[s_type[1]][s_no[1]]);
-                                wp.data.dispatch('core/block-editor').insertBlocks(content);
+                                LiquidPatternInsert(s_type[1], s_no[1]);
                             }
                         },
                         s_name[1]
@@ -133,8 +131,7 @@ var LiquidPluginSidebarMoreMenuItem = function LiquidPluginSidebarMoreMenuItem()
                         {
                             className: s_tag[2],
                             onClick: function onClick() {
-                                var content = wp.blocks.parse(LiquidGallery[s_type[2]][s_no[2]]);
-                                wp.data.dispatch('core/block-editor').insertBlocks(content);
+                                LiquidPatternInsert(s_type[2], s_no[2]);
                             }
                         },
                         s_name[2]
@@ -144,8 +141,7 @@ var LiquidPluginSidebarMoreMenuItem = function LiquidPluginSidebarMoreMenuItem()
                         {
                             className: s_tag[3],
                             onClick: function onClick() {
-                                var content = wp.blocks.parse(LiquidGallery[s_type[3]][s_no[3]]);
-                                wp.data.dispatch('core/block-editor').insertBlocks(content);
+                                LiquidPatternInsert(s_type[3], s_no[3]);
                             }
                         },
                         s_name[3]
@@ -155,8 +151,7 @@ var LiquidPluginSidebarMoreMenuItem = function LiquidPluginSidebarMoreMenuItem()
                         {
                             className: s_tag[4],
                             onClick: function onClick() {
-                                var content = wp.blocks.parse(LiquidGallery[s_type[4]][s_no[4]]);
-                                wp.data.dispatch('core/block-editor').insertBlocks(content);
+                                LiquidPatternInsert(s_type[4], s_no[4]);
                             }
                         },
                         s_name[4]
@@ -166,8 +161,7 @@ var LiquidPluginSidebarMoreMenuItem = function LiquidPluginSidebarMoreMenuItem()
                         {
                             className: s_tag[5],
                             onClick: function onClick() {
-                                var content = wp.blocks.parse(LiquidGallery[s_type[5]][s_no[5]]);
-                                wp.data.dispatch('core/block-editor').insertBlocks(content);
+                                LiquidPatternInsert(s_type[5], s_no[5]);
                             }
                         },
                         s_name[5]
@@ -177,8 +171,7 @@ var LiquidPluginSidebarMoreMenuItem = function LiquidPluginSidebarMoreMenuItem()
                         {
                             className: s_tag[6],
                             onClick: function onClick() {
-                                var content = wp.blocks.parse(LiquidGallery[s_type[6]][s_no[6]]);
-                                wp.data.dispatch('core/block-editor').insertBlocks(content);
+                                LiquidPatternInsert(s_type[6], s_no[6]);
                             }
                         },
                         s_name[6]
@@ -188,8 +181,7 @@ var LiquidPluginSidebarMoreMenuItem = function LiquidPluginSidebarMoreMenuItem()
                         {
                             className: s_tag[7],
                             onClick: function onClick() {
-                                var content = wp.blocks.parse(LiquidGallery[s_type[7]][s_no[7]]);
-                                wp.data.dispatch('core/block-editor').insertBlocks(content);
+                                LiquidPatternInsert(s_type[7], s_no[7]);
                             }
                         },
                         s_name[7]
@@ -199,8 +191,7 @@ var LiquidPluginSidebarMoreMenuItem = function LiquidPluginSidebarMoreMenuItem()
                         {
                             className: s_tag[8],
                             onClick: function onClick() {
-                                var content = wp.blocks.parse(LiquidGallery[s_type[8]][s_no[8]]);
-                                wp.data.dispatch('core/block-editor').insertBlocks(content);
+                                LiquidPatternInsert(s_type[8], s_no[8]);
                             }
                         },
                         s_name[8]
@@ -210,8 +201,7 @@ var LiquidPluginSidebarMoreMenuItem = function LiquidPluginSidebarMoreMenuItem()
                         {
                             className: s_tag[9],
                             onClick: function onClick() {
-                                var content = wp.blocks.parse(LiquidGallery[s_type[9]][s_no[9]]);
-                                wp.data.dispatch('core/block-editor').insertBlocks(content);
+                                LiquidPatternInsert(s_type[9], s_no[9]);
                             }
                         },
                         s_name[9]
@@ -291,7 +281,7 @@ var LiquidPluginSidebarMoreMenuItem = function LiquidPluginSidebarMoreMenuItem()
                         { 'class': 'text-right' },
                         React.createElement(
                             'a',
-                            { href: 'edit.php?post_type=liquid_block', target: '_blank' },
+                            { href: 'site-editor.php?p=%2Fpattern', target: '_blank' },
                             __('Block Pattern Manager', 'liquid-blocks')
                         ),
                         React.createElement('br', null),
@@ -421,6 +411,45 @@ function LiquidGalleryList(elements) {
         var list = '<a onclick="LiquidGalleryButton(LiquidGallery[\'' + elements + '\'][' + i + '], this)" class="liquid_blocks_img"><img src="' + dir + elements + '/' + j + '.png" alt="' + j + '"><span>' + j + '</span></a>';
         document.write(list);
     }
+}
+
+// 設定(タイプ=カテゴリ)と番号から挿入用の生コンテンツ文字列を解決
+function LiquidPatternInsert(type, index) {
+    index = parseInt(index, 10);
+    if (isNaN(index) || index < 0) index = 0;
+
+    // 1) 専用 post type（LiquidGallery）を最優先
+    if (typeof LiquidGallery !== 'undefined' && LiquidGallery && LiquidGallery[type] && typeof LiquidGallery[type][index] !== 'undefined') {
+        var raw = LiquidGallery[type][index];
+        wp.data.dispatch('core/block-editor').insertBlocks(wp.blocks.parse(raw));
+        return;
+    }
+
+    // 2) Site Editor（wp_block）のパターンをカテゴリslugで取得 → index番目を挿入
+    if (!wp || !wp.apiFetch) return;
+    wp.apiFetch({
+        path: '/wp/v2/wp_pattern_category?slug=' + encodeURIComponent(type) + '&_fields=id'
+    }).then(function (terms) {
+        if (!terms || !terms.length) return;
+        var termId = terms[0].id;
+        return wp.apiFetch({
+            // menu_order優先で固定（未対応環境でも害なし）
+            path: '/wp/v2/blocks?wp_pattern_category=' + termId + '&per_page=100&_fields=id,content,date&context=edit'
+        });
+    }).then(function (items) {
+        if (!items || !items.length) return;
+        // 念のための安定化（ソート）
+        items.sort(function (a, b) {
+            var da = new Date(a.date || '1970-01-01'),
+                db = new Date(b.date || '1970-01-01');
+            if (da < db) return -1;if (da > db) return 1;
+            return (a.id || 0) - (b.id || 0);
+        });
+        var rec = items[index];
+        var raw2 = rec && rec.content && (rec.content.raw || rec.content.rendered) || '';
+        if (!raw2) return;
+        wp.data.dispatch('core/block-editor').insertBlocks(wp.blocks.parse(raw2));
+    }).catch(function () {/* silent */});
 }
 
 function LiquidGalleryInsert() {

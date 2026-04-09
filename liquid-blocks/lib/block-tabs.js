@@ -1,3 +1,4 @@
+/* block-tabs */
 ( function( blocks, blockEditor, element, components ) {
 	var __ = wp.i18n.__;
 	var el = element.createElement;
@@ -5,6 +6,7 @@
 	var RichText = blockEditor.RichText;
 	var InspectorControls = blockEditor.InspectorControls;
 	var PanelBody = components.PanelBody;
+    var Notice = components.Notice;
 	var ColorPalette = components.ColorPalette;
 	var useState = wp.element.useState;
 	var useEffect = wp.element.useEffect;
@@ -165,9 +167,17 @@
 			align: [ 'wide', 'full' ]
 		},
 		edit: function( props ) {
+			const hasPro = !!(window.LIQUID_PRO && window.LIQUID_PRO.enabled);
+
 			var attributes = props.attributes;
 			var setAttributes = props.setAttributes;
-			var magicNumber = 10;
+
+            if (hasPro) {
+                var magicNumber = 999;
+            } else {
+                var magicNumber = 10;
+            }
+
 			var [ selectedTab, setSelectedTab ] = useState( 0 );
 			var blocksArray = useSelect( ( select ) =>
 				select( 'core/block-editor' ).getBlocks( props.clientId ), [ props.clientId ]
@@ -248,7 +258,19 @@
 							onChange: function( newColor ) {
 								setAttributes( { inactiveTabTextColor: newColor } );
 							}
-						} )
+						} ),
+                        !hasPro
+                        ? el(
+                            "div",
+                            { className: "liquid-pro-notice" },
+                            el("hr", null),
+                            el(
+                                Notice,
+                                { status: "info", isDismissible: false },
+                                __("Pro version: No limits", "liquid-blocks")
+                            )
+                        )
+                        : null
 					)
 				),
 				// ブロック本体

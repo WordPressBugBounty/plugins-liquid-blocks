@@ -230,6 +230,21 @@ Author URI: https://lqd.jp/wp/
     pointer-events: none;
 }
 
+.liquid_blocks_iframe {
+    position: relative;
+    display: inline-block;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    background: #fff;
+}
+
+.liquid_blocks_iframe iframe {
+    border: 0;
+    display: block;
+    background: #fff;
+    pointer-events: none;
+}
+
 .liquid_color_popover .components-color-palette__custom-color-text-wrapper {
     display: none;
 }
@@ -287,7 +302,7 @@ Author URI: https://lqd.jp/wp/
 /* if-conditions */
 .liquid-panel button:before {
     content: '';
-    background: transparent url(../assets/images/liquid.svg) 0 -2px no-repeat;
+    background: transparent url(../images/liquid.svg) 0 -2px no-repeat;
     width: 20px;
     height: 20px;
     display: inline-block;
@@ -306,10 +321,34 @@ Author URI: https://lqd.jp/wp/
     background: red;
     font-size: small;
     padding: 5px 10px;
-    color: #333;
+    color: #fff;
 }
 
 /* tabs */
 .liquid-tabs-tab {
     padding: 2rem 1rem 1rem 1rem;
+}
+
+/* label */
+.editor-styles-wrapper .liquid-inspector-label-fix,
+.block-editor-block-inspector .liquid-inspector-label-fix {
+    text-transform: none !important;
+    letter-spacing: normal !important;
+}
+
+/* fixed */
+.liquid-fixed-editor {
+    border: 2px solid blue;
+    padding: 2rem 1rem 1rem 1rem;
+}
+.liquid-fixed-editor::before {
+    content: 'fixed';
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 9;
+    background: blue;
+    font-size: small;
+    padding: 5px 10px;
+    color: #fff;
 }

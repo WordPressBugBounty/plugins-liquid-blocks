@@ -1,3 +1,4 @@
+/* block-if-conditions */
 ( function( blocks, blockEditor, element, components ) {
 	var __ = wp.i18n.__;
 	var el = element.createElement;
@@ -43,9 +44,34 @@
 			]
 		},
 		edit: function( props ) {
+			const hasPro = !!(window.LIQUID_PRO && window.LIQUID_PRO.enabled);
+
 			var attributes = props.attributes;
 			var setAttributes = props.setAttributes;
 			var className = ( props.className || '' ) + ' liquid-if-conditions';
+
+			var displayOptions = [
+				{ label: __( 'Default', 'liquid-blocks' ), value: '' },
+				{ label: __( 'is_user_logged_in', 'liquid-blocks' ), value: 'is_user_logged_in' },
+				{ label: __( 'is_front_page', 'liquid-blocks' ), value: 'is_front_page' },
+				{ label: __( 'is_home', 'liquid-blocks' ), value: 'is_home' },
+				{ label: __( 'is_page', 'liquid-blocks' ), value: 'is_page' },
+				{ label: __( 'is_single', 'liquid-blocks' ), value: 'is_single' },
+				{ label: __( 'is_singular', 'liquid-blocks' ), value: 'is_singular' },
+				{ label: __( 'is_archive', 'liquid-blocks' ), value: 'is_archive' },
+				{ label: __( 'is_category', 'liquid-blocks' ), value: 'is_category' },
+				{ label: __( 'is_tag', 'liquid-blocks' ), value: 'is_tag' },
+				{ label: __( 'is_author', 'liquid-blocks' ), value: 'is_author' },
+				{ label: __( 'is_tax', 'liquid-blocks' ), value: 'is_tax' },
+				{ label: __( 'has_post_format', 'liquid-blocks' ), value: 'has_post_format' },
+				{ label: __( 'wp_is_mobile', 'liquid-blocks' ), value: 'wp_is_mobile' },
+			];
+
+			if (hasPro) {
+				displayOptions.push({ label: __( 'get_locale (Pro)', 'liquid-blocks' ), value: 'get_locale' });
+			} else {
+				displayOptions.push({ label: __( 'get_locale (Pro)', 'liquid-blocks' ), value: '' });
+			}
 
 			return el(
 				Fragment,
@@ -59,22 +85,7 @@
 						el( SelectControl, {
 							label: __( 'Display Options', 'liquid-blocks' ),
 							value: attributes.visibility,
-							options: [
-								{ label: __( 'Default', 'liquid-blocks' ), value: '' },
-								{ label: __( 'is_user_logged_in', 'liquid-blocks' ), value: 'is_user_logged_in' },
-								{ label: __( 'is_front_page', 'liquid-blocks' ), value: 'is_front_page' },
-								{ label: __( 'is_home', 'liquid-blocks' ), value: 'is_home' },
-								{ label: __( 'is_page', 'liquid-blocks' ), value: 'is_page' },
-								{ label: __( 'is_single', 'liquid-blocks' ), value: 'is_single' },
-								{ label: __( 'is_singular', 'liquid-blocks' ), value: 'is_singular' },
-								{ label: __( 'is_archive', 'liquid-blocks' ), value: 'is_archive' },
-								{ label: __( 'is_category', 'liquid-blocks' ), value: 'is_category' },
-								{ label: __( 'is_tag', 'liquid-blocks' ), value: 'is_tag' },
-								{ label: __( 'is_author', 'liquid-blocks' ), value: 'is_author' },
-								{ label: __( 'is_tax', 'liquid-blocks' ), value: 'is_tax' },
-								{ label: __( 'has_post_format', 'liquid-blocks' ), value: 'has_post_format' },
-								{ label: __( 'wp_is_mobile', 'liquid-blocks' ), value: 'wp_is_mobile' }
-							],
+							options: displayOptions,
 							onChange: function( newVal ) {
 								setAttributes({ visibility: newVal });
 							}
@@ -107,6 +118,17 @@
 							attributes.visibility === 'has_post_format' )
 							? el( TextControl, {
 								label: __( 'Parameters (Option)', 'liquid-blocks' ),
+								value: attributes.parameters,
+								onChange: function( newVal ) {
+									setAttributes({ parameters: newVal });
+								}
+							})
+							: null,
+						( hasPro && attributes.visibility === 'get_locale' )
+							? el( TextControl, {
+								label: el('span', { className: 'liquid-inspector-label-fix' },
+									__( 'Locale (e.g. ja / en_US)', 'liquid-blocks' )
+								),
 								value: attributes.parameters,
 								onChange: function( newVal ) {
 									setAttributes({ parameters: newVal });

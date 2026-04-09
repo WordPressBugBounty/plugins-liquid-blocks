@@ -84,4 +84,168 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
       
+    // Fixed block
+    function getBool(val) {
+        return val === true || val === "1" || val === "true";
+    }
+
+    function initFixedBlocks() {
+        var nodes = document.querySelectorAll(
+            ".liquid-fixed[data-liquid-fixed='1']"
+        );
+        if (!nodes.length) return;
+
+        var lastY = window.pageYOffset || 0;
+
+        function applyScrollState(node, opts) {
+            var y = window.pageYOffset || 0;
+
+            if (!opts.showOnScroll) {
+                node.classList.add("liquid-fixed--shown");
+                return;
+            }
+
+            if (opts.mode === "after") {
+                if (y >= opts.threshold)
+                    node.classList.add("liquid-fixed--shown");
+                else node.classList.remove("liquid-fixed--shown");
+                return;
+            }
+
+            if (y < opts.threshold) {
+                node.classList.remove("liquid-fixed--shown");
+                return;
+            }
+
+            if (opts.mode === "up") {
+                if (y < lastY) node.classList.add("liquid-fixed--shown");
+                else node.classList.remove("liquid-fixed--shown");
+                return;
+            }
+
+            if (opts.mode === "down") {
+                if (y > lastY) node.classList.add("liquid-fixed--shown");
+                else node.classList.remove("liquid-fixed--shown");
+                return;
+            }
+
+            node.classList.add("liquid-fixed--shown");
+        }
+
+        function ensureCloseButton(node, opts) {
+            if (!opts.closeable) return;
+            if (node.querySelector(".liquid-fixed__close")) return;
+
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "liquid-fixed__close";
+            btn.setAttribute("aria-label", "close");
+            btn.textContent = "×";
+
+            btn.addEventListener("click", function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                node.classList.add("is-closed");
+                if (opts.persist && opts.key) {
+                    try {
+                        sessionStorage.setItem(
+                            "liquidFixedClosed:" + opts.key,
+                            "1"
+                        );
+                    } catch (err) {}
+                }
+            });
+
+            node.insertBefore(btn, node.firstChild);
+        }
+
+        // initial
+        for (var i = 0; i < nodes.length; i++) {
+            var node = nodes[i];
+            var opts = {
+                showOnScroll: getBool(node.getAttribute("data-liquid-scroll")),
+                threshold:
+                    parseInt(
+                        node.getAttribute("data-liquid-scroll-threshold") ||
+                            "0",
+                        10
+                    ) || 0,
+                mode: node.getAttribute("data-liquid-scroll-mode") || "after",
+                closeable: getBool(node.getAttribute("data-liquid-close")),
+                persist: getBool(
+                    node.getAttribute("data-liquid-close-persist")
+                ),
+                key: (node.getAttribute("data-liquid-close-key") || "").trim(),
+            };
+            if (!opts.key) opts.persist = false;
+
+            node.classList.add("liquid-fixed--open");
+            if (opts.closeable && opts.persist && opts.key) {
+                try {
+                    if (
+                        sessionStorage.getItem(
+                            "liquidFixedClosed:" + opts.key
+                        ) === "1"
+                    ) {
+                        node.classList.remove("liquid-fixed--open");
+                        node.classList.add("is-closed");
+                        continue;
+                    }
+                } catch (e) {}
+            }
+
+            applyScrollState(node, opts);
+            ensureCloseButton(node, opts);
+        }
+
+        window.addEventListener(
+            "scroll",
+            function () {
+                var y = window.pageYOffset || 0;
+
+                for (var i = 0; i < nodes.length; i++) {
+                    var node = nodes[i];
+                    var opts = {
+                        showOnScroll: getBool(
+                            node.getAttribute("data-liquid-scroll")
+                        ),
+                        threshold:
+                            parseInt(
+                                node.getAttribute(
+                                    "data-liquid-scroll-threshold"
+                                ) || "0",
+                                10
+                            ) || 0,
+                        mode:
+                            node.getAttribute("data-liquid-scroll-mode") ||
+                            "after",
+                    };
+                    applyScrollState(node, opts);
+                }
+
+                lastY = y;
+            },
+            { passive: true }
+        );
+    }
+
+    function startFixedFront() {
+        if (!document.body) {
+            document.addEventListener("DOMContentLoaded", startFixedFront, {
+                once: true,
+            });
+            return;
+        }
+        if (document.body.classList.contains("wp-admin")) return;
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", initFixedBlocks, {
+                once: true,
+            });
+        } else {
+            initFixedBlocks();
+        }
+    }
+    startFixedFront();
+
 });

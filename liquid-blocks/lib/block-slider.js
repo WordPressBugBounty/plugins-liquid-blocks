@@ -1,3 +1,4 @@
+/* block-slider */
 ( function( blocks, blockEditor, element, components ) {
     var __ = wp.i18n.__;
     var el = element.createElement;
@@ -10,6 +11,7 @@
     var InspectorControls = blockEditor.InspectorControls;
     var PanelBody = components.PanelBody;
     var TextControl = components.TextControl;
+    var Notice = components.Notice;
     var SelectControl = components.SelectControl;
     var Button = components.Button;
 
@@ -149,9 +151,16 @@
             align: ['wide', 'full']
         },
         edit: function( props ) {
+			const hasPro = !!(window.LIQUID_PRO && window.LIQUID_PRO.enabled);
+
             var attributes = props.attributes;
             var setAttributes = props.setAttributes;
-            var magicNumber = 10;
+
+            if (hasPro) {
+                var magicNumber = 999;
+            } else {
+                var magicNumber = 10;
+            }
 
             var [selectedSlide, setSelectedSlide] = useState(0);
             var blocks = useSelect( select => select('core/block-editor').getBlocks(props.clientId), [props.clientId]);
@@ -257,7 +266,19 @@
                                 checked: attributes.autoPlay,
                                 onChange: (newVal) => setAttributes({ autoPlay: newVal }),
                             })
+                        ),
+                        !hasPro
+                        ? el(
+                            "div",
+                            { className: "liquid-pro-notice" },
+                            el("hr", null),
+                            el(
+                                Notice,
+                                { status: "info", isDismissible: false },
+                                __("Pro version: No limits", "liquid-blocks")
+                            )
                         )
+                        : null
                     )
                 ),
             );

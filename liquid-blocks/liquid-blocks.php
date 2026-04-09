@@ -8,7 +8,8 @@ Author URI: https://lqd.jp/wp/
 License: GPLv2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: liquid-blocks
-Version: 1.3.3
+Version: 1.3.5
+Requires at least: 6.0
 */
 /*  Copyright 2019 LIQUID DESIGN Ltd. (email : info@lqd.jp)
 
@@ -40,17 +41,17 @@ if ( is_admin() ) {
 function liquid_blocks_admin_notices() {
     global $liquid_blocks_json;
     if( !empty($liquid_blocks_json) ) {
-        if ( isset( $_GET['liquid_admin_notices_dismissed'] ) ) {
+        if ( isset( $_GET['liquid_admin_notices_dismissed'] ) && current_user_can( 'manage_options' ) ) {
             set_transient( 'liquid_admin_notices', 'dismissed', 60*60*24*30 );
         }
-        if ( isset( $_GET['liquid_admin_offer_dismissed'] ) ) {
+        if ( isset( $_GET['liquid_admin_offer_dismissed'] ) && current_user_can( 'manage_options' ) ) {
             set_transient( 'liquid_admin_offer', 'dismissed', 60*60*24*30 );
         }
         if( !empty($liquid_blocks_json['news']) && get_transient( 'liquid_admin_notices' ) != 'dismissed' ){
-            echo '<div class="notice notice-info" style="position: relative;"><p>'.$liquid_blocks_json['news'].'</p><a href="?liquid_admin_notices_dismissed" style="position: absolute; right: 10px; top: 10px;">&times;</a></div>';
+            echo '<div class="notice notice-info" style="position: relative;"><p>'.wp_kses_post($liquid_blocks_json['news']).'</p><a href="?liquid_admin_notices_dismissed" style="position: absolute; right: 10px; top: 10px;">&times;</a></div>';
         }
         if( !empty($liquid_blocks_json['offer']) && get_transient( 'liquid_admin_offer' ) != 'dismissed' ){
-            echo '<div class="notice notice-info" style="position: relative;"><p>'.$liquid_blocks_json['offer'].'</p><a href="?liquid_admin_offer_dismissed" style="position: absolute; right: 10px; top: 10px;">&times;</a></div>';
+            echo '<div class="notice notice-info" style="position: relative;"><p>'.wp_kses_post($liquid_blocks_json['offer']).'</p><a href="?liquid_admin_offer_dismissed" style="position: absolute; right: 10px; top: 10px;">&times;</a></div>';
         }
     }
 }
@@ -67,12 +68,22 @@ if( empty( $liquid_blocks_toggle ) ){
     add_action( 'enqueue_block_assets', 'liquid_blocks_assets' );
     add_action( 'enqueue_block_editor_assets', 'liquid_blocks_enqueue_block_editor_assets' );
     add_action( 'admin_footer', 'liquid_blocks_admin_footer' );
+    add_action( 'plugins_loaded', function () {
+        load_plugin_textdomain(
+            'liquid-blocks',
+            false,
+            dirname(plugin_basename(__FILE__)) . '/languages/'
+        );
+    } );
 }
 
 // plugin_action_links
 function liquid_blocks_plugin_action_links( $links ) {
-	$mylinks = '<a href="'.admin_url( 'options-general.php?page=liquid-blocks' ).'">'.__( 'Settings', 'liquid-blocks' ).'</a>';
-    array_unshift( $links, $mylinks);
+	$settings = '<a href="' . esc_url( admin_url('options-general.php?page=liquid-blocks') ) . '">'
+	    . esc_html__( 'Settings', 'liquid-blocks' ) . '</a>';
+    $pro = '<a href="' . esc_url( 'https://lqd.jp/wp/plugin/blocks_pro.html' ) . '" target="_blank" rel="noopener" style="font-weight:bold;">'
+	    . esc_html__( 'Get Pro', 'liquid-blocks' ) . '</a>';
+    array_unshift( $links, $pro, $settings );
     return $links;
 }
 add_filter( 'plugin_action_links_' . plugin_basename(__FILE__), 'liquid_blocks_plugin_action_links' );
@@ -88,21 +99,59 @@ function liquid_blocks_assets() {
 
 function liquid_blocks_enqueue_block_editor_assets(){
     global $liquid_blocks_data, $liquid_blocks_no, $liquid_blocks_type, $liquid_blocks_name;
+    // wp_enqueue_script
     wp_enqueue_script( 'clipboard' );
     wp_enqueue_script( 'liquid-blocks-template', plugins_url( 'lib/template.js', __FILE__ ), array(), $liquid_blocks_data['version'] );
-    wp_enqueue_script( 'liquid-blocks', plugins_url( 'lib/block.js', __FILE__ ), array( 'wp-blocks', 'wp-i18n', 'wp-element', 'wp-block-editor', 'wp-plugins', 'wp-edit-post', 'wp-components', 'liquid-blocks-template', 'clipboard' ), $liquid_blocks_data['version'] );
+    wp_enqueue_script( 'liquid-blocks-block', plugins_url( 'lib/block.js', __FILE__ ), array( 'wp-blocks', 'wp-i18n', 'wp-element', 'wp-block-editor', 'wp-plugins', 'wp-edit-post', 'wp-components', 'liquid-blocks-template', 'clipboard' ), $liquid_blocks_data['version'] );
     wp_enqueue_script( 'liquid-blocks-cards', plugins_url( 'lib/block-cards.js', __FILE__ ), array( 'wp-blocks', 'wp-i18n', 'wp-element', 'wp-block-editor', 'wp-components' ) );
     wp_enqueue_script( 'liquid-blocks-tabs', plugins_url( 'lib/block-tabs.js', __FILE__ ), array( 'wp-blocks', 'wp-i18n', 'wp-element', 'wp-block-editor', 'wp-components' ) );
+    wp_enqueue_script( 'liquid-blocks-table', plugins_url( 'lib/block-table.js', __FILE__ ), array('wp-blocks', 'wp-i18n', 'wp-hooks', 'wp-element', 'wp-components', 'wp-compose', 'wp-block-editor') );
+    wp_enqueue_script( 'liquid-blocks-fixed', plugins_url( 'lib/block-fixed.js', __FILE__ ), array( 'wp-blocks', 'wp-i18n', 'wp-hooks', 'wp-element', 'wp-components', 'wp-compose', 'wp-block-editor', 'wp-data' ) );
+
+    // wp_set_script_translations
     wp_set_script_translations( 'liquid-blocks', 'liquid-blocks', plugin_dir_path( __FILE__ ) . 'languages' );
+    wp_set_script_translations( 'liquid-blocks-block', 'liquid-blocks', plugin_dir_path( __FILE__ ) . 'languages' );
     wp_set_script_translations( 'liquid-blocks-cards', 'liquid-blocks', plugin_dir_path( __FILE__ ) . 'languages' );
     wp_set_script_translations( 'liquid-blocks-tabs', 'liquid-blocks', plugin_dir_path( __FILE__ ) . 'languages' );
+    wp_set_script_translations( 'liquid-blocks-slider', 'liquid-blocks', plugin_dir_path( __FILE__ ) . 'languages' );
+    wp_set_script_translations( 'liquid-blocks-custom-field', 'liquid-blocks', plugin_dir_path( __FILE__ ) . 'languages' );
+    wp_set_script_translations( 'liquid-blocks-if-conditions', 'liquid-blocks', plugin_dir_path( __FILE__ ) . 'languages' );
+    wp_set_script_translations( 'liquid-blocks-table', 'liquid-blocks', plugin_dir_path( __FILE__ ) . 'languages' );
+    wp_set_script_translations( 'liquid-blocks-fixed', 'liquid-blocks', plugin_dir_path( __FILE__ ) . 'languages' );
+
+    // wp_localize_script
     wp_localize_script( 'liquid-blocks-template', 'liquid_blocks_imgurl', array( plugins_url( 'images/', __FILE__ ) ) );
-    wp_localize_script( 'liquid-blocks', 'liquid_blocks_imgurl', array( plugins_url( 'images/', __FILE__ ) ) );
-    wp_localize_script( 'liquid-blocks', 'liquid_blocks_no', $liquid_blocks_no );
-    wp_localize_script( 'liquid-blocks', 'liquid_blocks_type', $liquid_blocks_type );
-    wp_localize_script( 'liquid-blocks', 'liquid_blocks_name', $liquid_blocks_name );
+    wp_localize_script( 'liquid-blocks-block', 'liquid_blocks_imgurl', array( plugins_url( 'images/', __FILE__ ) ) );
+    wp_localize_script( 'liquid-blocks-block', 'liquid_blocks_no', $liquid_blocks_no );
+    wp_localize_script( 'liquid-blocks-block', 'liquid_blocks_type', $liquid_blocks_type );
+    wp_localize_script( 'liquid-blocks-block', 'liquid_blocks_name', $liquid_blocks_name );
+
+    // wp_enqueue_style
     wp_enqueue_style( 'liquid-blocks', plugins_url( 'css/block.css' , __FILE__ ), array(), $liquid_blocks_data['version'] );
     wp_enqueue_style( 'liquid-blocks-editor', plugins_url( 'css/block-editor.css' , __FILE__ ), array(), $liquid_blocks_data['version'] );
+
+    // theme.json の layout.contentSize をブレークポイントとして使用
+    $content_size = '';
+    if (function_exists('wp_get_global_settings')) {
+        // まず theme.json 由来を取りに行く（環境差に強い）
+        $content_size = (string) wp_get_global_settings(['layout', 'contentSize'], ['origin' => 'base']);
+    }
+    $content_size = trim((string) $content_size);
+    // フォールバック：theme.json に無い / 空なら $content_width を採用
+    if ($content_size === '' && isset($content_width) && is_numeric($content_width) && (int) $content_width > 0) {
+        $content_size = (int) $content_width . 'px';
+    }
+    // media query に使えない値（var(...)）は無効扱い
+    $usable_bp = ($content_size !== '' && stripos($content_size, 'var(') === false);
+    $settings = array(
+        'hasContentSize' => $usable_bp,
+        'breakpoint'     => $usable_bp ? $content_size : '',
+    );
+    wp_add_inline_script(
+        'liquid-blocks-table',
+        'window.LiquidBlocksBlockTableSettings=' . wp_json_encode($settings) . ';',
+        'before'
+    );
 }
 
 function liquid_blocks_admin_footer() {
@@ -116,6 +165,95 @@ function liquid_blocks_admin_footer() {
     <div class="liquid_blocks_modal_gallery">
 
     <?php
+    /* ブロックCSS＋グローバルスタイル＋テーマCSSを読み込んだプレビュー === */
+    if ( ! function_exists( 'liquid_blocks_preview_src' ) ) {
+        function liquid_blocks_preview_src( $raw_html ) {
+            $rendered = function_exists('do_blocks') ? do_blocks($raw_html) : apply_filters('the_content', $raw_html);
+
+            $links = '';
+            $styles = wp_styles();
+            if ( wp_style_is('wp-block-library','registered') && ! empty($styles->registered['wp-block-library']->src) ) {
+                $href = $styles->registered['wp-block-library']->src;
+                if ( 0 !== strpos($href,'http') ) $href = site_url($href);
+                $links .= '<link rel="stylesheet" href="'.esc_url($href).'">';
+            } else {
+                $links .= '<link rel="stylesheet" href="'.esc_url( includes_url('css/dist/block-library/style.min.css') ).'">';
+            }
+            if ( function_exists('wp_get_global_stylesheet') ) {
+                $links .= '<style>'.wp_get_global_stylesheet().'</style>';
+            }
+            $links .= '<link rel="stylesheet" href="'.esc_url( get_stylesheet_uri() ).'">';
+
+            $doc = '<!doctype html><html><head><meta charset="'.esc_attr( get_bloginfo('charset') ).'">'.$links.'<style>img{max-width:100%;height:auto;display:block}</style></head><body>'.$rendered.'</body></html>';
+
+            return 'data:text/html;charset=UTF-8;base64,'.base64_encode($doc);
+        }
+    }
+
+    /* === Site Editor のユーザーパターン（wp_block）を一覧表示 === */
+    $user_args = array(
+        'post_type'      => array( 'wp_block' ),         // Site Editor で作るユーザーパターン
+        'post_status'    => array( 'publish' ),
+        'posts_per_page' => -1,
+        'orderby'        => 'date',                      // 安定のため日付→ID
+        'order'          => 'ASC',
+    );
+    $uquery = new WP_Query( $user_args );
+
+    if ( $uquery->have_posts() ) {
+        echo '<h3>' . esc_html__( 'Block Patterns', 'liquid-blocks' ) . ' <small>User</small></h3>';
+        echo '<script>if(!window.LiquidGallery){window.LiquidGallery={}}; if(!LiquidGallery["user"]){LiquidGallery["user"]=[]}</script>';
+
+        $i = 0;
+        while ( $uquery->have_posts() ) {
+            $uquery->the_post();
+            $post_id        = get_the_ID();
+            $pattern_title  = get_the_title();
+            if ( ! $pattern_title ) {
+                $pattern_title = __( 'Untitled pattern', 'liquid-blocks' );
+            }
+
+            // 生のブロックコンテンツ（クリック時にそのまま parse → insert）
+            $raw = get_post_field( 'post_content', $post_id );
+            if ( ! $raw ) {
+                continue;
+            }
+
+            // プレビューURL（コアCSS適用の実HTMLを返す）
+            $preview_src = liquid_blocks_preview_src( $raw );
+
+            // JSに詰める（JSONエンコードで安全に）
+            $raw_no_newline = preg_replace( "/\r|\n/", '', $raw );
+            $raw_json       = wp_json_encode( $raw_no_newline );
+
+            // 画像 + タイトル（既存と同フォーマット）
+            echo '<script>LiquidGallery["user"][' . (int) $i . '] = ' . $raw_json . ';</script>';
+            echo '<a onclick="LiquidGalleryButton(LiquidGallery[\'user\'][' . (int) $i . '], this)" class="liquid_blocks_iframe">';
+            
+            // iframe
+            $frame_w    = 420;        // サムネイル枠の見た目幅
+            $frame_h    = 280;        // サムネイル枠の見た目高さ
+            $desktop_vw = 1280;       // PCレイアウトとして見せたい幅（ブレークポイント用）
+            $scale      = $frame_w / $desktop_vw;
+            $desktop_h  = (int) round($frame_h / $scale);
+            $preview_src = liquid_blocks_preview_src( $raw );
+            echo '<iframe src="'.esc_attr($preview_src).'"
+                    style="width:'.$desktop_vw.'px;height:'.$desktop_h.'px;
+                            transform:scale('.$scale.');transform-origin:0 0;
+                            border:0;pointer-events:none;display:block;background:#fff"
+                    loading="lazy" referrerpolicy="no-referrer"></iframe>';
+
+            echo '<span>' . ( (int) ($i + 1) ) . ': ' . esc_html( $pattern_title ) . '</span>';
+            echo '</a>';
+
+            $i++;
+        }
+        wp_reset_postdata();
+    }
+    ?>
+
+    <?php
+    /* === liquid_block === */
     $args = array(
         'post_type' => array( 'liquid_block' ),
         'post_status' => array( 'publish' ),
@@ -145,7 +283,7 @@ function liquid_blocks_admin_footer() {
             if( has_post_thumbnail() ) {
                 $thumbnail_id = get_post_thumbnail_id();
                 $src_info = wp_get_attachment_image_src($thumbnail_id, $size = array(600,400));
-                $src = $src_info[0];
+                $src = $src_info ? $src_info[0] : '';
                 $class = '';
             } else {
                 $src = plugins_url( 'images/noimage.png', __FILE__ );
@@ -153,7 +291,7 @@ function liquid_blocks_admin_footer() {
             }
             if( $pattern_content ){
                 $pattern_content = str_replace( array("\r", "\n"), '', $pattern_content );
-                echo '<script>LiquidGallery[\'Patterns\']['.$i.'] = \''.addslashes($pattern_content).'\';</script>';
+                echo '<script>LiquidGallery[\'Patterns\']['.$i.'] = '.wp_json_encode($pattern_content).';</script>';
                 echo '<a onclick="LiquidGalleryButton(LiquidGallery[\'Patterns\']['.$i.'], this)" class="liquid_blocks_img '.$class.'"><img src="'.$src.'" alt=""><span>'.$j.': '.$pattern_title.'</span></a>';
                 $i++;
             }
@@ -219,20 +357,6 @@ function liquid_blocks_init(){
     // img_path
     $path = plugins_url( 'images/', __FILE__ );
 
-    // TODO: register_block_pattern
-    // $pattern_name = 'liquid/pattern1';
-    // $pattern_properties = array(
-    //     'title'      => 'Simple image',
-    //     'content'    => '<!-- wp:image --><figure class="wp-block-image"><img src="'.$path.'bear.png" alt=""/></figure><!-- /wp:image --><!-- wp:heading {"align":"center"} --><h2 style="text-align:center">Lorem ipsum dolor sit amet</h2><!-- /wp:heading -->',
-    //     'categories' => array( 'liquid_headlines' ),
-    //     'keywords'   => array( 'images' ),
-    //     'description'=> 'A simple text and image pattern.',
-    // );
-    // register_block_pattern( $pattern_name, $pattern_properties );
-
-    // translations
-    load_plugin_textdomain( 'liquid-blocks', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
-
     // slider
     register_block_type( 'liquid/slider', array(
         'editor_script' => 'liquid-blocks-slider',
@@ -260,11 +384,6 @@ function liquid_blocks_init(){
         plugins_url( 'lib/block-slider.js', __FILE__ ), 
         array( 'wp-blocks', 'wp-i18n', 'wp-element', 'wp-block-editor', 'wp-components' ) 
     );
-    wp_set_script_translations( 
-        'liquid-blocks-slider', 
-        'liquid-blocks', 
-        plugin_dir_path( __FILE__ ) . 'languages' 
-    );
 
     // カスタムフィールド
     register_block_type('liquid/custom-field', array(
@@ -275,11 +394,6 @@ function liquid_blocks_init(){
         'liquid-blocks-custom-field',
         plugin_dir_url(__FILE__) . 'lib/block-custom-field.js',
         array('wp-blocks', 'wp-i18n', 'wp-element', 'wp-block-editor', 'wp-components')
-    );
-    wp_set_script_translations( 
-        'liquid-blocks-custom-field', 
-        'liquid-blocks', 
-        plugin_dir_path( __FILE__ ) . 'languages' 
     );
 
     // isカスタム
@@ -292,17 +406,15 @@ function liquid_blocks_init(){
         plugins_url( 'lib/block-if-conditions.js', __FILE__ ), 
         array( 'wp-blocks', 'wp-i18n', 'wp-element', 'wp-block-editor', 'wp-components' ) 
     );
-    wp_set_script_translations( 
-        'liquid-blocks-if-conditions', 
-        'liquid-blocks', 
-        plugin_dir_path( __FILE__ ) . 'languages' 
-    );
     function liquid_blocks_is_custom( $attributes, $content ) {
         $visibility   = isset( $attributes['visibility'] ) ? $attributes['visibility'] : '';
         $role         = isset( $attributes['role'] ) ? $attributes['role'] : '';
-        $parameters = isset( $attributes['parameters'] ) ? htmlspecialchars($attributes['parameters']) : '';
+        $parameters = isset( $attributes['parameters'] ) ? sanitize_text_field($attributes['parameters']) : '';
         $conditionType = isset( $attributes['conditionType'] ) ? $attributes['conditionType'] : '';
-    
+
+        // helper: Not Match 判定の共通化
+        $invert = ( $conditionType === 'not_match' );
+
         // is_user_logged_in
         if ( 'is_user_logged_in' === $visibility ) {
             if( ! $conditionType ){
@@ -420,22 +532,59 @@ function liquid_blocks_init(){
                 if ( wp_is_mobile() ) { return ''; }
             }
         }
+        // get_locale
+        if ( 'get_locale' === $visibility ) {
+            $locale = function_exists('get_locale') ? (string) get_locale() : '';
+            $list = array_filter( array_map( 'trim', preg_split( '/[,\s]+/', $parameters ) ) );
+            $matched = false;
+            foreach ( $list as $p ) {
+                if ( $p !== '' && strpos( $locale, $p ) === 0 ) { // prefix match
+                    $matched = true;
+                    break;
+                }
+            }
+            if ( ! $invert ) {
+                if ( ! $matched ) { return ''; }
+            } else {
+                if ( $matched ) { return ''; }
+            }
+        }
+
         // content
         return '<div class="liquid-if-conditions">' . $content . '</div>';
     }
 
+    // fixed
+    register_block_type('liquid/fixed', array(
+        'editor_script'   => 'liquid-blocks-fixed',
+        'style'           => 'liquid-blocks-fixed',
+        'render_callback' => 'liquid_blocks_render_fixed',
+        'attributes'      => array(
+            'positionX'       => array('type' => 'string',  'default' => 'right'), // left/right
+            'positionY'       => array('type' => 'string',  'default' => 'bottom'),   // top/bottom
+            'offsetTop'       => array('type' => 'string',  'default' => '0px'),
+            'offsetBottom'    => array('type' => 'string',  'default' => '0px'),
+            'offsetLeft'      => array('type' => 'string',  'default' => '0px'),
+            'offsetRight'     => array('type' => 'string',  'default' => '0px'),
+
+            'showOnScroll'    => array('type' => 'boolean', 'default' => false),
+            'scrollThreshold' => array('type' => 'number',  'default' => 200),
+            'scrollMode'      => array('type' => 'string',  'default' => 'after'), // after/up/down
+
+            'closeable'       => array('type' => 'boolean', 'default' => false),
+            'closePersist'    => array('type' => 'boolean', 'default' => true),
+            'persistKey'      => array('type' => 'string',  'default' => ''), // 自動生成
+        ),
+    ));
+
+    // ------------------------------------
     // unregister_block_pattern
+    // ------------------------------------
     if( !empty($liquid_blocks_clean) ){
-        unregister_block_pattern( 'core/heading-paragraph' );
-        unregister_block_pattern( 'core/large-header' );
-        unregister_block_pattern( 'core/large-header-button' );
-        unregister_block_pattern( 'core/quote' );
-        unregister_block_pattern( 'core/text-two-columns' );
-        unregister_block_pattern( 'core/text-two-columns-with-images' );
-        unregister_block_pattern( 'core/text-three-columns-buttons' );
-        unregister_block_pattern( 'core/three-buttons' );
-        unregister_block_pattern( 'core/two-buttons' );
-        unregister_block_pattern( 'core/two-images' );
+        add_action( 'after_setup_theme', function() {
+            remove_theme_support( 'core-block-patterns' );
+        } );
+        add_filter( 'should_load_remote_block_patterns', '__return_false' );
     }
 
     // register_post_type
@@ -607,6 +756,46 @@ function liquid_blocks_render_custom_field($attributes) {
     }
 }
 
+// Fixedブロックのレンダリング
+function liquid_blocks_render_fixed($attributes, $content, $block) {
+    $x = $attributes['positionX'] ?? 'right';
+    $y = $attributes['positionY'] ?? 'top';
+
+    $style = array(
+        'position:fixed',
+        'z-index:9999',
+    );
+
+    if ($y === 'top') {
+        $style[] = 'top:' . ($attributes['offsetTop'] ?? '0');
+    } else {
+        $style[] = 'bottom:' . ($attributes['offsetBottom'] ?? '0');
+    }
+
+    if ($x === 'left') {
+        $style[] = 'left:' . ($attributes['offsetLeft'] ?? '0');
+    } else {
+        $style[] = 'right:' . ($attributes['offsetRight'] ?? '0');
+    }
+
+    $persist_key = trim((string)($attributes['persistKey'] ?? ''));
+    $close_persist = !empty($attributes['closePersist']) && $persist_key !== '';
+
+    $wrapper_attrs = get_block_wrapper_attributes(array(
+        'class' => 'liquid-fixed',
+        'style' => implode(';', $style) . ';',
+        'data-liquid-fixed'           => '1',
+        'data-liquid-scroll'          => !empty($attributes['showOnScroll']) ? '1' : '0',
+        'data-liquid-scroll-threshold'=> (string)($attributes['scrollThreshold'] ?? 0),
+        'data-liquid-scroll-mode'     => (string)($attributes['scrollMode'] ?? 'after'),
+        'data-liquid-close'           => !empty($attributes['closeable']) ? '1' : '0',
+        'data-liquid-close-key'       => $persist_key,
+        'data-liquid-close-persist'   => $close_persist ? '1' : '0',
+    ));
+
+    return '<div ' . $wrapper_attrs . '>' . $content . '</div>';
+}
+
 // ------------------------------------
 // Admin
 // ------------------------------------
@@ -631,22 +820,58 @@ function liquid_blocks_admin() {
     );
     register_setting(
         'liquid_blocks_group',
-        'liquid_blocks_no'
+        'liquid_blocks_no', array(
+            'sanitize_callback' => function( $input ) {
+                if ( ! is_array( $input ) ) {
+                    return array();
+                }
+                return array_map( 'absint', $input );
+            },
+        )
     );
     register_setting(
         'liquid_blocks_group',
-        'liquid_blocks_type'
+        'liquid_blocks_type', array(
+            'sanitize_callback' => function( $input ) {
+                if ( ! is_array( $input ) ) {
+                    return array();
+                }
+                return array_map( 'sanitize_text_field', $input );
+            },
+        )
     );
     register_setting(
         'liquid_blocks_group',
-        'liquid_blocks_name'
+        'liquid_blocks_name', array(
+            'sanitize_callback' => function( $input ) {
+                if ( ! is_array( $input ) ) {
+                    return array();
+                }
+                return array_map( 'sanitize_text_field', $input );
+            },
+        )
     );
     register_setting(
         'liquid_blocks_group',
-        'liquid_blocks_clean'
+        'liquid_blocks_clean', array(
+            'sanitize_callback' => 'absint',
+        )
     );
 }
 add_action( 'admin_menu', 'liquid_blocks_admin' );
+
+add_action( 'admin_enqueue_scripts', function( $hook ) {
+    if ( $hook !== 'settings_page_liquid-blocks' ) {
+        return;
+    }
+    wp_enqueue_script(
+        'liquid-blocks-settings',
+        plugins_url( 'lib/liquid-blocks-settings.js', __FILE__ ),
+        array( 'jquery' ),
+        '1.0.0',
+        true
+    );
+} );
 
 function liquid_blocks_toggle_validation( $input ) {
      $input = (int) $input;
@@ -686,9 +911,9 @@ function liquid_blocks_admin_page() {
 
 <!-- Recommend -->
 <?php if( !empty($liquid_blocks_json) && !empty($liquid_blocks_json['recommend']) ){ ?>
-<div class="postbox">
-<h2 style="border-bottom: 1px solid #eee;"><?php _e( 'Recommend', 'liquid-blocks' ); ?></h2>
-<div class="inside"><?php echo $liquid_blocks_json['recommend']; ?></div>
+<div class="postbox" id="liquid-blocks-recommend">
+<h2 style="border-bottom: 1px solid #eee; cursor:pointer;"><?php _e( 'Recommend', 'liquid-blocks' ); ?></h2>
+<div class="inside"><?php echo wp_kses_post($liquid_blocks_json['recommend']); ?></div>
 </div>
 <?php } ?>
 
@@ -702,9 +927,17 @@ function liquid_blocks_admin_page() {
             do_settings_sections( 'default' );
         ?>
         <?php if ( function_exists('register_block_pattern') ) { ?>
+        <h3 class="liquid-blocks-pro-ttl"><?php _e( 'LIQUID BLOCKS Pro', 'liquid-blocks' ); ?></h3>
+        <div class="liquid-blocks-pro-box">
+        <p><?php _e('Unlock all features with the Pro version.', 'liquid-blocks'); ?></p>
+        <ul style="list-style:disc;padding-left:1.5em;margin-bottom:1.5em;">
+            <li><?php _e('Unlimited Slider and Tabs (free version: up to 10 each)', 'liquid-blocks'); ?></li>
+            <li><?php _e('Fixed blocks and If conditional blocks: Advanced options', 'liquid-blocks'); ?></li>
+        </ul>
+        <a href="https://lqd.jp/wp/plugin/blocks_pro.html" target="_blank" rel="noopener" class="button button-primary" style="font-size:14px;height:auto;padding:8px 20px;"><?php _e( 'Get Pro', 'liquid-blocks' ); ?></a>
+        </div>
         <h3><?php _e( 'Block Pattern Manager', 'liquid-blocks' ); ?></h3>
-        <a href="edit.php?post_type=liquid_block" class="button button-primary"><?php _e( 'Block Pattern Manager', 'liquid-blocks' ); ?></a>
-        <p><?php _e( 'Featured Image', 'liquid-blocks' ); ?>: w600 x h400px</p>
+        <a href="site-editor.php?p=%2Fpattern" class="button button-primary"><?php _e( 'Block Pattern Manager', 'liquid-blocks' ); ?></a>
         <h3><?php _e( 'Enable default block pattern', 'liquid-blocks' ); ?></h3>
         <p>
             <label for="liquid_blocks_clean_on"><input type="radio" id="liquid_blocks_clean_on" name="liquid_blocks_clean" value="0" <?php echo $clean_on; ?>>On</label>
