@@ -8,7 +8,7 @@ Author URI: https://lqd.jp/wp/
 License: GPLv2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: liquid-blocks
-Version: 1.3.6
+Version: 1.3.7
 Requires at least: 6.0
 */
 /*  Copyright 2019 LIQUID DESIGN Ltd. (email : info@lqd.jp)
@@ -102,6 +102,13 @@ function liquid_blocks_assets() {
     wp_enqueue_style( 'swiper', plugins_url( 'css/swiper-bundle.min.css' , __FILE__ ), array() );
     wp_enqueue_script( 'swiper', plugins_url( 'lib/swiper-bundle.min.js' , __FILE__ ), array() );
     wp_enqueue_script( 'liquid-blocks', plugins_url( 'lib/liquid-blocks.js' , __FILE__ ), array( 'swiper' ) );
+    // エディター用スタイルもここで読み込む。
+    // ※ enqueue_block_editor_assets は親ドキュメントにしか読み込まれず、
+    //    iframe 化されたエディター（WP 7.1 で全面適用）のキャンバス内に届かないため、
+    //    タブ/スライダーのエディターレイアウトが崩れる（enqueue_block_assets は iframe 内にも反映される）
+    if ( is_admin() ) {
+        wp_enqueue_style( 'liquid-blocks-editor', plugins_url( 'css/block-editor.css' , __FILE__ ), array(), $liquid_blocks_data['version'] );
+    }
 }
 
 function liquid_blocks_enqueue_block_editor_assets(){

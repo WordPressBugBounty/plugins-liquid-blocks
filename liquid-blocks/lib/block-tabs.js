@@ -4,6 +4,7 @@
 	var el = element.createElement;
 	var InnerBlocks = blockEditor.InnerBlocks;
 	var RichText = blockEditor.RichText;
+	var useBlockProps = blockEditor.useBlockProps;
 	var InspectorControls = blockEditor.InspectorControls;
 	var PanelBody = components.PanelBody;
     var Notice = components.Notice;
@@ -15,6 +16,7 @@
 
 	// ── 子ブロック: liquid/tabs-tab ─────────────────────────────
 	blocks.registerBlockType( 'liquid/tabs-tab', {
+		apiVersion: 3,
 		title: __( 'Tab', 'liquid-blocks' ),
 		icon: 'index-card',
 		category: 'liquid',
@@ -62,7 +64,7 @@
 
 			return el(
 				'div',
-				{
+				useBlockProps( {
 					className: 'liquid-tabs-tab',
 					style: {
 						width: '100%',
@@ -71,7 +73,7 @@
 						marginBottom: '1rem',
 						position: 'relative'
 					}
-				},
+				} ),
 				// 内部コンテンツ（InnerBlocks）
 				el( InnerBlocks, {
 					template: [
@@ -119,14 +121,14 @@
 			var attributes = props.attributes;
 			return el(
 				'div',
-				{
+				useBlockProps.save( {
 					className: 'liquid-tabs-tab',
 					'data-tab-title': attributes.tabTitle,
 					style: {
 						width: '100%',
 						boxSizing: 'border-box'
 					}
-				},
+				} ),
 				el( InnerBlocks.Content )
 			);
 		},
@@ -134,6 +136,7 @@
 
 	// ── 親ブロック: liquid/tabs ─────────────────────────────
 	blocks.registerBlockType( 'liquid/tabs', {
+		apiVersion: 3,
 		title: __( 'Tabs', 'liquid-blocks' ),
 		icon: 'editor-table',
 		category: 'liquid',
@@ -188,9 +191,13 @@
 			}
 
 			// 各子ブロックの表示／非表示を切り替え
+			// ※ iframe 化されたエディター（WP 7.1〜）ではブロック要素が
+			//    editor-canvas iframe 内にあるため、そちらの document を参照する
 			useEffect( () => {
+				var canvasIframe = document.querySelector( 'iframe[name="editor-canvas"]' );
+				var canvasDoc = ( canvasIframe && canvasIframe.contentDocument ) ? canvasIframe.contentDocument : document;
 				blocksArray.forEach( function( block, index ) {
-					var blockElement = document.querySelector( '[data-block="' + block.clientId + '"]' );
+					var blockElement = canvasDoc.querySelector( '[data-block="' + block.clientId + '"]' );
 					if ( blockElement ) {
 						if ( index === selectedTab ) {
 							blockElement.style.visibility = 'visible';
@@ -198,12 +205,23 @@
 							blockElement.style.minHeight = '';
 							blockElement.style.padding = '';
 							blockElement.style.pointerEvents = '';
+							blockElement.style.margin = '';
+							blockElement.style.marginTop = '0';
+							blockElement.style.overflow = '';
+							blockElement.style.marginBottom = '1rem';
+							blockElement.style.border = '1px solid #ccc';
 						} else {
 							blockElement.style.visibility = 'hidden';
 							blockElement.style.height = '0';
 							blockElement.style.minHeight = '0';
 							blockElement.style.padding = '0';
 							blockElement.style.pointerEvents = 'none';
+							// apiVersion 3 では data-block 要素自体がブロックのルート div
+							// （margin-bottom / border 持ち）のため、隙間が出ないよう打ち消す
+							blockElement.style.margin = '0';
+							blockElement.style.border = 'none';
+							// 子ブロックのマージンが相殺で外にはみ出さないよう遮断
+							blockElement.style.overflow = 'hidden';
 						}
 					}
 				} );
@@ -276,7 +294,7 @@
 				// ブロック本体
 				el(
 					'div',
-					{ className: 'liquid-tabs' },
+					useBlockProps( { className: 'liquid-tabs' } ),
 					el(
 						'div',
 						{ className: 'tab-wrap', style: { display: 'flex', alignItems: 'center' } },
@@ -393,7 +411,7 @@
 			var tabsData = attributes.tabsData;
 			return el(
 				'div',
-				{ className: 'liquid-tabs', 'data-unique-id': uniqueId },
+				useBlockProps.save( { className: 'liquid-tabs', 'data-unique-id': uniqueId } ),
 				el(
                     'div',
                     { className: 'liquid-tabs-navigation' },

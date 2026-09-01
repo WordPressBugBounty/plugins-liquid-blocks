@@ -23,7 +23,7 @@
     var registerBlockType = wp.blocks.registerBlockType;
     var InnerBlocks = wp.blockEditor.InnerBlocks;
     var InspectorControls = wp.blockEditor.InspectorControls;
-    // var useBlockProps = wp.blockEditor.useBlockProps;
+    var useBlockProps = wp.blockEditor.useBlockProps;
 
     var PanelBody = wp.components.PanelBody;
     var ToggleControl = wp.components.ToggleControl;
@@ -46,6 +46,7 @@
     }
 
     registerBlockType(BLOCK_NAME, {
+        apiVersion: 3,
         title: __("Fixed Follow", "liquid-blocks"),
         icon: "sticky",
         category: "liquid",
@@ -301,7 +302,7 @@
                 ),
                 el(
                     "div",
-                    { className: "liquid-fixed-editor" },
+                    useBlockProps({ className: "liquid-fixed-editor" }),
                     el(InnerBlocks)
                 )
             );

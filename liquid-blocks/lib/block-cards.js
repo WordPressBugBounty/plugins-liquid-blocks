@@ -4,12 +4,14 @@
     var RichText = blockEditor.RichText;
     var CheckboxControl = components.CheckboxControl;
     var InnerBlocks = blockEditor.InnerBlocks;
+    var useBlockProps = blockEditor.useBlockProps;
     var InspectorControls = blockEditor.InspectorControls;
     var PanelBody = components.PanelBody;
     var ColorPalette = components.ColorPalette;
 
     // card
     blocks.registerBlockType('liquid/card', {
+        apiVersion: 3,
         title: __('Card', 'liquid-blocks'),
         icon: 'text',
         category: 'liquid',
@@ -66,7 +68,7 @@
                         }),
                     )
                 ),
-                el('div', { className: props.className, style: { borderColor: borderColor } },
+                el('div', useBlockProps({ style: { borderColor: borderColor } }),
                     el(RichText, {
                         tagName: 'p',
                         className: 'liquid-card-top',
@@ -86,10 +88,9 @@
 
         save: function (props) {
             return el(
-                'div', {
-                    className: props.className,
+                'div', useBlockProps.save({
                     style: { borderColor: props.attributes.borderColor },
-                },
+                }),
                 el(RichText.Content, {
                     tagName: 'div',
                     className: 'liquid-card-top',
@@ -131,6 +132,7 @@
 
     // accordion
     blocks.registerBlockType('liquid/accordion', {
+        apiVersion: 3,
         title: __('Accordion', 'liquid-blocks'),
         icon: 'arrow-down-alt2',
         category: 'liquid',
@@ -198,7 +200,7 @@
                         }),
                     )
                 ),
-                el('div', { className: props.className, style: { borderColor: borderColor } },
+                el('div', useBlockProps({ style: { borderColor: borderColor } }),
                     el(RichText, {
                         tagName: 'p',
                         className: 'liquid-accordion-top',
@@ -217,10 +219,9 @@
         },
 
         save: function (props) {
-            const detailsProps = {
-                className: props.className,
+            const detailsProps = useBlockProps.save({
                 style: { borderColor: props.attributes.borderColor },
-            };
+            });
             // isOpen
             if (props.attributes.isOpen) {
                 detailsProps.open = true;

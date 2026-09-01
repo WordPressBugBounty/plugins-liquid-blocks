@@ -3,6 +3,7 @@
     var __ = wp.i18n.__;
     var el = element.createElement;
     var InnerBlocks = blockEditor.InnerBlocks;
+    var useBlockProps = blockEditor.useBlockProps;
     var useState = wp.element.useState;
     var useEffect = wp.element.useEffect;
     var useSelect = wp.data.useSelect;
@@ -17,6 +18,7 @@
 
     // 子ブロック
     blocks.registerBlockType( 'liquid/slider-slide', {
+        apiVersion: 3,
         title: __('Slide', 'liquid-blocks'),
         icon: 'images-alt2',
         category: 'liquid',
@@ -59,7 +61,7 @@
                 }
             }
 
-            return el('div', {
+            return el('div', useBlockProps({
                 className: 'liquid_slider_slide',
                 style: {
                     width: '100%',
@@ -68,7 +70,7 @@
                     marginBottom: '1rem',
                     position: 'relative'
                 }
-            },
+            }),
             el(InnerBlocks, {
                 template: [
                     ['core/cover', {}]
@@ -109,19 +111,20 @@
             ));
         },
         save: function() {
-            return el('div', {
+            return el('div', useBlockProps.save({
                 className: 'liquid_slider_slide swiper-slide',
                 style: {
                     width: '100%',
                     boxSizing: 'border-box',
                 }
-            },
+            }),
             el(InnerBlocks.Content));
         },
     } );
 
     // 親ブロック
     blocks.registerBlockType( 'liquid/slider', {
+        apiVersion: 3,
         title: __('Carousel Slider', 'liquid-blocks'),
         icon: 'slides',
         category: 'liquid',
@@ -170,8 +173,12 @@
             }
 
             useEffect(() => {
+                // iframe 化されたエディター（WP 7.1〜）ではブロック要素が
+                // editor-canvas iframe 内にあるため、そちらの document を参照する
+                const canvasIframe = document.querySelector('iframe[name="editor-canvas"]');
+                const canvasDoc = (canvasIframe && canvasIframe.contentDocument) ? canvasIframe.contentDocument : document;
                 blocks.forEach((block, index) => {
-                    const blockElement = document.querySelector(`[data-block="${block.clientId}"]`);
+                    const blockElement = canvasDoc.querySelector(`[data-block="${block.clientId}"]`);
                     if (blockElement) {
                         if (index === selectedSlide) {
                             // 選択されたスライドを表示
@@ -180,6 +187,10 @@
                             blockElement.style.minHeight = '';
                             blockElement.style.padding = '';
                             blockElement.style.pointerEvents = '';
+                            blockElement.style.margin = '';
+                            blockElement.style.marginBottom = '1rem';
+                            blockElement.style.border = '1px solid #ccc';
+                            blockElement.style.overflow = '';
                         } else {
                             // 非選択のスライドを非表示
                             blockElement.style.visibility = 'hidden';
@@ -187,12 +198,18 @@
                             blockElement.style.minHeight = '0';
                             blockElement.style.padding = '0';
                             blockElement.style.pointerEvents = 'none';
+                            // apiVersion 3 では data-block 要素自体がブロックのルート div
+                            // （margin-bottom / border 持ち）のため、隙間が出ないよう打ち消す
+                            blockElement.style.margin = '0';
+                            blockElement.style.border = 'none';
+                            // 子ブロックのマージンが相殺で外にはみ出さないよう遮断
+                            blockElement.style.overflow = 'hidden';
                         }
                     }
                 });
             }, [selectedSlide, blocks]);
 
-            return el('div', { className: 'liquid_blocks_slider' },
+            return el('div', useBlockProps({ className: 'liquid_blocks_slider' }),
                 el('div', { className: 'tab-wrap', style: { display: 'flex', alignItems: 'center' } },
                     blocks.map((block, index) => {
                         return el('button', {
@@ -286,14 +303,14 @@
         save: function( props ) {
             const { attributes } = props;
     
-            return el('div', {
+            return el('div', useBlockProps.save({
                 className: 'liquid_blocks_slider swiper',  // .swiper クラスを親要素に追加
                 'data-slides-per-view': attributes.slidesPerView,
                 'data-animation-type': attributes.animationType,
                 'data-delay': attributes.delay,
                 'data-speed': attributes.speed,
                 'data-autoplay': attributes.autoPlay.toString(),
-            },
+            }),
                 el('div', { className: 'slides-container swiper-wrapper' },
                     el(InnerBlocks.Content)  // 子ブロックの内容が保存される
                 ),

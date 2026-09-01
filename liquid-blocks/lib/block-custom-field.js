@@ -12,6 +12,7 @@
     var createElement = element.createElement;
 
     registerBlockType('liquid/custom-field', {
+        apiVersion: 3,
         title: __('Custom Field', 'liquid-blocks'),
         icon: 'admin-tools',
         category: 'liquid',

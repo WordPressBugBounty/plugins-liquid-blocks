@@ -3,6 +3,7 @@
 	var __ = wp.i18n.__;
 	var el = element.createElement;
 	var InnerBlocks = blockEditor.InnerBlocks;
+	var useBlockProps = blockEditor.useBlockProps;
 	var InspectorControls = blockEditor.InspectorControls;
 	var PanelBody = components.PanelBody;
 	var SelectControl = components.SelectControl;
@@ -10,6 +11,7 @@
 	var Fragment = element.Fragment;
 
 	blocks.registerBlockType( 'liquid/if-conditions', {
+		apiVersion: 3,
 		title: __( 'If conditions', 'liquid-blocks' ),
 		icon: 'admin-network',
 		category: 'liquid',
@@ -150,7 +152,7 @@
 				),
 				el(
 					'div',
-					{ className: className },
+					useBlockProps( { className: 'liquid-if-conditions' } ),
 					el( InnerBlocks, null )
 				)
 			);
@@ -158,7 +160,7 @@
 		save: function() {
 			return el(
 				'div',
-				{ className: 'liquid-if-conditions' },
+				useBlockProps.save( { className: 'liquid-if-conditions' } ),
 				el( InnerBlocks.Content, null )
 			);
 		}
