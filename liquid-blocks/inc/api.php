@@ -13,7 +13,7 @@
  */
 return function($url, $cache_key, $cache_duration = 12 * HOUR_IN_SECONDS) {
     // 管理画面内の特定のページでのみ動作
-    if ( is_admin() && ( in_array($GLOBALS['pagenow'], ['index.php', 'themes.php', 'plugins.php', 'options-general.php']) || (isset($_GET['page']) && strpos($_GET['page'], 'liquid') !== false) ) ) {
+    if ( is_admin() && ( isset($GLOBALS['pagenow']) && in_array($GLOBALS['pagenow'], ['index.php', 'themes.php', 'plugins.php', 'options-general.php']) || (isset($_GET['page']) && strpos($_GET['page'], 'liquid') !== false) ) ) {
         
         // キャッシュからデータを取得
         $data = get_transient($cache_key);

@@ -1,6 +1,6 @@
 <?php
 /*
-Plugin Name: LIQUID BLOCKS
+Plugin Name: Liquid Blocks
 Plugin URI: https://lqd.jp/wp/plugin.html
 Description: A magic tool to master WordPress blocks.
 Author: LIQUID DESIGN Ltd.
@@ -8,8 +8,7 @@ Author URI: https://lqd.jp/wp/
 License: GPLv2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: liquid-blocks
-Version: 1.3.7
-Requires at least: 6.0
+Version: 1.3.8
 */
 /*  Copyright 2019 LIQUID DESIGN Ltd. (email : info@lqd.jp)
 
