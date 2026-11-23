@@ -8,7 +8,7 @@ Author URI: https://lqd.jp/wp/
 License: GPLv2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: liquid-blocks
-Version: 1.3.8
+Version: 1.3.9
 */
 /*  Copyright 2019 LIQUID DESIGN Ltd. (email : info@lqd.jp)
 
@@ -160,7 +160,11 @@ function liquid_blocks_enqueue_block_editor_assets(){
     $content_size = '';
     if (function_exists('wp_get_global_settings')) {
         // まず theme.json 由来を取りに行く（環境差に強い）
-        $content_size = (string) wp_get_global_settings(['layout', 'contentSize'], ['origin' => 'base']);
+        // 該当パスが無いと設定全体（配列）が返るため、文字列のときだけ採用する
+        $global_content_size = wp_get_global_settings(['layout', 'contentSize'], ['origin' => 'base']);
+        if (is_string($global_content_size)) {
+            $content_size = $global_content_size;
+        }
     }
     $content_size = trim((string) $content_size);
     // フォールバック：theme.json に無い / 空なら $content_width を採用
@@ -173,6 +177,18 @@ function liquid_blocks_enqueue_block_editor_assets(){
         'hasContentSize' => $usable_bp,
         'breakpoint'     => $usable_bp ? $content_size : '',
     );
+    // WordPress 7.1 以降：theme.json の settings.viewport（@mobile / @tablet）のメディアクエリ
+    // 未定義・不正値のときはコアの既定値（480px / 782px）になる
+    if (function_exists('wp_get_global_settings') && method_exists('WP_Theme_JSON', 'get_viewport_media_queries')) {
+        $global_settings  = wp_get_global_settings();
+        $viewport_queries = WP_Theme_JSON::get_viewport_media_queries(
+            (is_array($global_settings) && isset($global_settings['viewport'])) ? $global_settings['viewport'] : null
+        );
+        $settings['viewport'] = array(
+            'mobile' => isset($viewport_queries['@mobile']) ? (string) $viewport_queries['@mobile'] : '',
+            'tablet' => isset($viewport_queries['@tablet']) ? (string) $viewport_queries['@tablet'] : '',
+        );
+    }
     wp_add_inline_script(
         'liquid-blocks-table',
         'window.LiquidBlocksBlockTableSettings=' . wp_json_encode($settings) . ';',

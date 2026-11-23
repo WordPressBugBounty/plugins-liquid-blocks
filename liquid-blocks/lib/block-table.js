@@ -10,12 +10,28 @@
         useEffect,
     } = wp.element;
     const { InspectorControls } = wp.blockEditor || wp.editor;
-    const { PanelBody, TextControl, Notice } = wp.components;
+    const { PanelBody, TextControl, Notice, Button } = wp.components;
     const { __ } = wp.i18n;
 
     const LBS = window.LiquidBlocksBlockTableSettings || {};
     const HAS_BP = !!LBS.hasContentSize;
     const BP = (LBS.breakpoint || "").trim(); // theme.json layout.contentSize
+
+    // WordPress 7.1 以降：theme.json settings.viewport の @mobile / @tablet メディアクエリ
+    const VP = LBS.viewport || {};
+    const MQ_MOBILE = (VP.mobile || "").trim(); // 例: @media (width <= 480px)
+    const MQ_TABLET = (VP.tablet || "").trim(); // 例: @media (480px < width <= 782px)
+    const HAS_VP = !!(MQ_MOBILE || MQ_TABLET);
+    const VP_MODE = "viewport";
+
+    function mqLabel(mq) {
+        return String(mq || "").replace(/^@media\s*/, "");
+    }
+
+    // viewport ブレークポイントで出力するか（保存HTMLとエディターで同じ判定を使う）
+    function isViewportMode(attrs) {
+        return HAS_VP && attrs.liquidBlocksTableBreakpoint === VP_MODE;
+    }
 
     // --- core/table に attribute を追加 ---
     addFilter(
@@ -34,6 +50,10 @@
                     default: "",
                 },
                 liquidBlocksColumnWidthsMobile: { type: "string", default: "" },
+                liquidBlocksColumnWidthsTablet: { type: "string", default: "" },
+
+                // ブレークポイントの種類（"" = layout.contentSize（従来）/ "viewport" = settings.viewport）
+                liquidBlocksTableBreakpoint: { type: "string", default: "" },
 
                 // CSSスコープ用ID
                 liquidBlocksTableId: { type: "string", default: "" },
@@ -75,10 +95,32 @@
         return css;
     }
 
-    function buildResponsiveCSS(scopeTableSel, deskWidths, mobWidths) {
+    function buildResponsiveCSS(
+        scopeTableSel,
+        deskWidths,
+        mobWidths,
+        tabWidths,
+        useViewport
+    ) {
         let css = "";
         if (deskWidths && deskWidths.length)
             css += buildWidthsCSS(scopeTableSel, deskWidths);
+
+        if (useViewport) {
+            if (MQ_TABLET && tabWidths && tabWidths.length) {
+                css += `${MQ_TABLET}{${buildWidthsCSS(
+                    scopeTableSel,
+                    tabWidths
+                )}}`;
+            }
+            if (MQ_MOBILE && mobWidths && mobWidths.length) {
+                css += `${MQ_MOBILE}{${buildWidthsCSS(
+                    scopeTableSel,
+                    mobWidths
+                )}}`;
+            }
+            return css;
+        }
 
         if (HAS_BP && BP && mobWidths && mobWidths.length) {
             css += `@media (max-width:${BP}){${buildWidthsCSS(
@@ -124,6 +166,12 @@
 
             const deskVal = attributes.liquidBlocksColumnWidthsDesktop || "";
             const mobVal = attributes.liquidBlocksColumnWidthsMobile || "";
+            const tabVal = attributes.liquidBlocksColumnWidthsTablet || "";
+
+            // 出力（保存HTMLと同じ判定）
+            const useViewport = isViewportMode(attributes);
+            // 設定UI：viewport 対応環境では、従来方式のモバイル幅が未設定なら viewport 用を表示
+            const vpUI = HAS_VP && (useViewport || !mobVal);
 
             // 列数推定（body 1行目）
             let colCount = 0;
@@ -133,14 +181,31 @@
 
             const deskWidths = parseWidths(deskVal);
             const mobWidths = parseWidths(mobVal);
+            const tabWidths = parseWidths(tabVal);
 
             // エディター内は #block-<clientId> にスコープ
             const editorTableSel = `#block-${clientId} table`;
             const editorCSS = buildResponsiveCSS(
                 editorTableSel,
                 deskWidths,
-                mobWidths
+                mobWidths,
+                tabWidths,
+                useViewport
             );
+
+            // viewport 用の入力欄（値を入れた時点で viewport 方式に切り替える）
+            const vpField = function (label, mq, attrName, val) {
+                return el(TextControl, {
+                    label: label + " " + mqLabel(mq),
+                    value: val,
+                    onChange: function (v) {
+                        const upd = { liquidBlocksTableBreakpoint: VP_MODE };
+                        upd[attrName] = v;
+                        if (v && v.trim()) upd.hasFixedLayout = true;
+                        setAttributes(upd);
+                    },
+                });
+            };
 
             return el(
                 Fragment,
@@ -182,8 +247,36 @@
                             },
                         }),
 
-                        // theme.json の contentSize があるときだけモバイル設定を表示
-                        HAS_BP && BP
+                        // WordPress 7.1 以降：settings.viewport の @tablet / @mobile
+                        vpUI && MQ_TABLET
+                            ? vpField(
+                                  __("Tablet", "liquid-blocks"),
+                                  MQ_TABLET,
+                                  "liquidBlocksColumnWidthsTablet",
+                                  tabVal
+                              )
+                            : null,
+                        vpUI && MQ_MOBILE
+                            ? vpField(
+                                  __("Mobile", "liquid-blocks"),
+                                  MQ_MOBILE,
+                                  "liquidBlocksColumnWidthsMobile",
+                                  mobVal
+                              )
+                            : null,
+                        vpUI
+                            ? el(
+                                  Notice,
+                                  { status: "info", isDismissible: false },
+                                  __(
+                                      "Breakpoint: settings.viewport in theme.json",
+                                      "liquid-blocks"
+                                  )
+                              )
+                            : null,
+
+                        // 従来方式：theme.json の contentSize があるときだけモバイル設定を表示
+                        !vpUI && HAS_BP && BP
                             ? el(TextControl, {
                                   label: __(
                                       "Mobile > " + BP,
@@ -201,7 +294,9 @@
                               })
                             : null,
 
-                        HAS_BP && BP
+                        vpUI
+                            ? null
+                            : HAS_BP && BP
                             ? el(
                                   Notice,
                                   { status: "info", isDismissible: false },
@@ -217,7 +312,28 @@
                                       "Mobile width: requires layout.contentSize in theme.json",
                                       "liquid-blocks"
                                   )
+                              ),
+
+                        // 従来方式で保存済みのテーブルを viewport 方式へ切り替え
+                        !vpUI && HAS_VP
+                            ? el(
+                                  Button,
+                                  {
+                                      variant: "secondary",
+                                      style: { marginTop: "8px" },
+                                      onClick: function () {
+                                          setAttributes({
+                                              liquidBlocksTableBreakpoint:
+                                                  VP_MODE,
+                                          });
+                                      },
+                                  },
+                                  __(
+                                      "Switch to viewport breakpoints",
+                                      "liquid-blocks"
+                                  )
                               )
+                            : null
                     )
                 )
             );
@@ -246,9 +362,16 @@
 
             const deskWidths = parseWidths(deskStr);
             const mobWidths = parseWidths(mobStr);
+            const tabWidths = parseWidths(
+                attrs.liquidBlocksColumnWidthsTablet || ""
+            );
+            const useViewport = isViewportMode(attrs);
 
-            if (!deskWidths.length && !(HAS_BP && BP && mobWidths.length))
-                return element;
+            const hasResponsive = useViewport
+                ? (MQ_MOBILE && mobWidths.length) ||
+                  (MQ_TABLET && tabWidths.length)
+                : HAS_BP && BP && mobWidths.length;
+            if (!deskWidths.length && !hasResponsive) return element;
 
             const id = (attrs.liquidBlocksTableId || "").trim();
             if (!id) return element;
@@ -258,7 +381,9 @@
             const frontCSS = buildResponsiveCSS(
                 scopeSel,
                 deskWidths,
-                mobWidths
+                mobWidths,
+                tabWidths,
+                useViewport
             );
 
             const figChildren = Children.toArray(element.props.children);

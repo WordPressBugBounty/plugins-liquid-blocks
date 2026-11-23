@@ -752,3 +752,19 @@ msgstr ""
 #: liquid-blocks.php:948
 msgid "Enable"
 msgstr ""
+
+#: lib/block-table.js
+msgid "Tablet"
+msgstr ""
+
+#: lib/block-table.js
+msgid "Mobile"
+msgstr ""
+
+#: lib/block-table.js
+msgid "Breakpoint: settings.viewport in theme.json"
+msgstr ""
+
+#: lib/block-table.js
+msgid "Switch to viewport breakpoints"
+msgstr ""

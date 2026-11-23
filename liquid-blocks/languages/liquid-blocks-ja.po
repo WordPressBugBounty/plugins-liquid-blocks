@@ -728,3 +728,19 @@ msgstr "有効"
 
 #~ msgid "Template"
 #~ msgstr "テンプレート"
+
+#: lib/block-table.js
+msgid "Tablet"
+msgstr "タブレット"
+
+#: lib/block-table.js
+msgid "Mobile"
+msgstr "モバイル"
+
+#: lib/block-table.js
+msgid "Breakpoint: settings.viewport in theme.json"
+msgstr "ブレークポイント: theme.json の settings.viewport"
+
+#: lib/block-table.js
+msgid "Switch to viewport breakpoints"
+msgstr "viewport ブレークポイントに切り替える"
