@@ -325,8 +325,9 @@ Author URI: https://lqd.jp/wp/
 }
 
 /* tabs */
+/* フロントの .liquid-tabs-container と同じ（上下の余白は block.css の先頭・末尾の子のマージンで付ける） */
 .liquid-tabs-tab {
-    padding: 1rem;
+    padding: 0 1rem;
 }
 
 /* label */

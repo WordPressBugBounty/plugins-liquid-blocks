@@ -3,8 +3,8 @@ Contributors: lqd
 Donate link: https://lqd.jp/wp/plugin/blocks.html
 Tags: gutenberg, blocks, pattern, slider, carousel
 Requires at least: 6.0
-Tested up to: 7.1.5
-Stable tag: 1.3.9
+Tested up to: 7.2
+Stable tag: 1.3.10
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -78,6 +78,9 @@ A: Try More options > Attempt Block Recovery.
 8. Design Gallery.
 
 == Changelog ==
+
+= 1.3.10 =
+* Minor bug fixes.
 
 = 1.3.7 =
 * Support the iframed block editor (WP 7.1) for Slider and Tabs blocks, and update all blocks to API version 3.

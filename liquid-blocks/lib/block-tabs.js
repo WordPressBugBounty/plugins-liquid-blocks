@@ -70,7 +70,6 @@
 						width: '100%',
 						boxSizing: 'border-box',
 						border: '1px solid #ccc',
-						marginBottom: '1rem',
 						position: 'relative'
 					}
 				} ),
@@ -167,7 +166,8 @@
 			}
 		},
 		supports: {
-			align: [ 'wide', 'full' ]
+			align: [ 'wide', 'full' ],
+			spacing: { margin: [ 'top', 'bottom' ] }
 		},
 		edit: function( props ) {
 			const hasPro = !!(window.LIQUID_PRO && window.LIQUID_PRO.enabled);
@@ -208,7 +208,7 @@
 							blockElement.style.margin = '';
 							blockElement.style.marginTop = '0';
 							blockElement.style.overflow = '';
-							blockElement.style.marginBottom = '1rem';
+							blockElement.style.marginBottom = '0';
 							blockElement.style.border = '1px solid #ccc';
 						} else {
 							blockElement.style.visibility = 'hidden';

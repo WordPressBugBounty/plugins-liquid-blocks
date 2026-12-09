@@ -8,7 +8,7 @@ Author URI: https://lqd.jp/wp/
 License: GPLv2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: liquid-blocks
-Version: 1.3.9
+Version: 1.3.10
 */
 /*  Copyright 2019 LIQUID DESIGN Ltd. (email : info@lqd.jp)
 
@@ -167,9 +167,10 @@ function liquid_blocks_enqueue_block_editor_assets(){
         }
     }
     $content_size = trim((string) $content_size);
-    // フォールバック：theme.json に無い / 空なら $content_width を採用
-    if ($content_size === '' && isset($content_width) && is_numeric($content_width) && (int) $content_width > 0) {
-        $content_size = (int) $content_width . 'px';
+    // フォールバック：theme.json に無い / 空なら、テーマが定義したグローバル変数 $content_width を採用
+    $theme_content_width = isset($GLOBALS['content_width']) ? $GLOBALS['content_width'] : null;
+    if ($content_size === '' && is_numeric($theme_content_width) && (int) $theme_content_width > 0) {
+        $content_size = (int) $theme_content_width . 'px';
     }
     // media query に使えない値（var(...)）は無効扱い
     $usable_bp = ($content_size !== '' && stripos($content_size, 'var(') === false);

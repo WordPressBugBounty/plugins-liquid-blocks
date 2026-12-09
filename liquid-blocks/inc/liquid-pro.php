@@ -14,6 +14,7 @@ if ( ! defined( 'LIQUID_PRO_API_URL' ) ) {
 if ( ! function_exists( 'is_liquid_pro' ) ) {
 
 // ライセンス情報（key / status / expires / last_checked / last_success）
+// status: active / expired / invalid（サーバーの応答）、unreachable（サーバー未到達）、''（未検証）
 function liquid_pro_license() {
     return (array) get_option( 'liquid_pro_license', array() );
 }
@@ -55,8 +56,9 @@ function liquid_pro_verify( $key = null ) {
         $lic['last_success'] = time();
     } else {
         // サーバーに到達できない場合は、最終成功から30日間は現状維持（猶予期間）
+        // 猶予切れ・初回は unreachable（サーバーが返す expired とは区別する。プロ機能は無効）
         if ( empty( $lic['last_success'] ) || time() - $lic['last_success'] > 30 * DAY_IN_SECONDS ) {
-            $lic['status'] = 'expired';
+            $lic['status'] = 'unreachable';
         }
     }
 
@@ -94,6 +96,8 @@ function liquid_pro_render_page() {
         $label = '<span style="background:#2271b1;color:#fff;padding:2px 10px;border-radius:3px;">&#10003; Active</span>';
     } elseif ( '' === $status || empty( $lic['key'] ) ) {
         $label = '<span style="background:#dcdcde;color:#50575e;padding:2px 10px;border-radius:3px;">Not verified</span>';
+    } elseif ( 'unreachable' === $status ) {
+        $label = '<span style="background:#dba617;color:#fff;padding:2px 10px;border-radius:3px;">&#9888; Unreachable</span>';
     } else {
         $label = '<span style="background:#d63638;color:#fff;padding:2px 10px;border-radius:3px;">&#10005; ' . esc_html( ucfirst( $status ) ) . '</span>';
     }
@@ -112,6 +116,9 @@ function liquid_pro_render_page() {
                 <th scope="row">Status</th>
                 <td>
                     <?php echo $label; ?>
+                    <?php if ( 'unreachable' === $status && ! empty( $lic['key'] ) ) { ?>
+                    <span style="margin-left:12px;color:#666;">Could not reach the license server.</span>
+                    <?php } ?>
                     <?php if ( ! empty( $lic['expires'] ) ) { ?>
                     <span style="margin-left:12px;color:#666;">Expires: <?php echo esc_html( $lic['expires'] ); ?></span>
                     <?php } ?>

@@ -283,6 +283,14 @@ p.has-background {
     }
 }
 
+/* block gap fallback
+   blockGap が効かない親（クラシック/ハイブリッドテーマの本文ラッパー等）の直下でだけ、
+   下マージンを補う。詳細度 0 なのでテーマの CSS・ブロックのマージン設定が常に優先される。
+   独自ブロックを追加したら、ここにクラスを追加すること */
+:where(:not(.is-layout-flow, .is-layout-constrained, .is-layout-flex, .is-layout-grid, .wp-site-blocks)) > :where(.wp-block-liquid-tabs, .wp-block-liquid-accordion, .wp-block-liquid-slider, .wp-block-liquid-card):where(:not(:last-child)) {
+    margin-block-end: var(--wp--style--block-gap, 1rem);
+}
+
 /* card */
 .wp-block-liquid-card {
     border: 1px solid #00000080;
@@ -378,6 +386,44 @@ p.has-background {
     border: 1px solid #ccc;
     margin-top: -1px;
     padding: 0 1rem;
+}
+
+/* タイトル行の余白はテーマの段落余白（!important 含む）より優先して 0 にする */
+.wp-block-liquid-card .liquid-card-top,
+.wp-block-liquid-accordion .liquid-accordion-top {
+    margin: 0 !important;
+}
+
+/* 背景色つきの子ブロックをパネルの端まで広げる（card / accordion / tabs 共通）
+   2行目のセレクターはエディター用（InnerBlocks のラッパー2階層を挟む）。
+   上下はテーマの margin !important（theme.json の段落余白など）に勝つため !important */
+:is(.liquid-card-bottom, .liquid-accordion-bottom, .liquid-tabs-tab) > .has-background,
+:is(.liquid-card-bottom, .liquid-accordion-bottom, .liquid-tabs-tab) > .block-editor-inner-blocks > .block-editor-block-list__layout > .has-background {
+    margin-left: -1rem;
+    margin-right: -1rem;
+}
+
+:is(.liquid-card-bottom, .liquid-accordion-bottom, .liquid-tabs-tab) > .has-background:first-child,
+:is(.liquid-card-bottom, .liquid-accordion-bottom, .liquid-tabs-tab) > .block-editor-inner-blocks > .block-editor-block-list__layout > .has-background:first-child {
+    margin-top: 0 !important;
+}
+
+:is(.liquid-card-bottom, .liquid-accordion-bottom, .liquid-tabs-tab) > .has-background:last-child,
+:is(.liquid-card-bottom, .liquid-accordion-bottom, .liquid-tabs-tab) > .block-editor-inner-blocks > .block-editor-block-list__layout > .has-background:is(:last-child, :has(+ .block-list-appender)) {
+    margin-bottom: 0 !important;
+}
+
+/* 背景色なしの先頭・末尾の子には上・下マージン 1rem を付ける
+   （パネルは上下 padding を持たないため。テーマを問わず上下の余白を揃える）
+   各2行目はエディター用（InnerBlocks のラッパー2階層を挟む。選択中は末尾にアペンダーが入る） */
+:is(.liquid-card-bottom, .liquid-accordion-bottom, .liquid-tabs-tab) > :first-child:not(.has-background, .block-editor-inner-blocks),
+:is(.liquid-card-bottom, .liquid-accordion-bottom, .liquid-tabs-tab) > .block-editor-inner-blocks > .block-editor-block-list__layout > :first-child:not(.has-background) {
+    margin-top: 1rem;
+}
+
+:is(.liquid-card-bottom, .liquid-accordion-bottom, .liquid-tabs-tab) > :last-child:not(.has-background, .block-editor-inner-blocks),
+:is(.liquid-card-bottom, .liquid-accordion-bottom, .liquid-tabs-tab) > .block-editor-inner-blocks > .block-editor-block-list__layout > :is(:last-child, :has(+ .block-list-appender)):not(.has-background, .block-list-appender) {
+    margin-bottom: 1rem;
 }
 
 /* fixed */

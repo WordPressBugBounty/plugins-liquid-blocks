@@ -35,6 +35,9 @@
                 default: '#00aeef',
             },
         },
+        supports: {
+            spacing: { margin: ['top', 'bottom'] }
+        },
         example: {
             attributes: {
                 contentTop: 'Title',
@@ -159,6 +162,9 @@
                 type: 'boolean',
                 default: false,
             },
+        },
+        supports: {
+            spacing: { margin: ['top', 'bottom'] }
         },
         example: {
             attributes: {
